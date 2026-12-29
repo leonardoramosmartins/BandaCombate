@@ -62,10 +62,46 @@ window.setInterval(updateCountdown, 1000);
 const bookingForm = document.querySelector("#booking-form");
 
 if (bookingForm) {
+  const startInput = bookingForm.querySelector('input[name="inicio"]');
+  const endInput = bookingForm.querySelector('input[name="fim"]');
+  const bookingStatus = document.querySelector("#booking-status");
+
+  const validateTimeRange = () => {
+    if (!startInput.value || !endInput.value) {
+      endInput.setCustomValidity("");
+      return true;
+    }
+
+    if (endInput.value <= startInput.value) {
+      endInput.setCustomValidity("O horário de término deve ser posterior ao horário de início.");
+      if (bookingStatus) {
+        bookingStatus.textContent = "Confira os horários: o término deve ser depois do início.";
+      }
+      return false;
+    }
+
+    endInput.setCustomValidity("");
+    return true;
+  };
+
+  startInput.addEventListener("change", () => {
+    endInput.min = startInput.value;
+
+    if (endInput.value) {
+      validateTimeRange();
+    }
+  });
+
+  endInput.addEventListener("input", validateTimeRange);
+
   bookingForm.addEventListener("submit", (event) => {
     event.preventDefault();
 
     if (!bookingForm.reportValidity()) {
+      validateTimeRange();
+      if (bookingStatus) {
+        bookingStatus.textContent = "Confira os horários: o término deve ser depois do início.";
+      }
       return;
     }
 
@@ -84,7 +120,7 @@ if (bookingForm) {
 
     const status = document.querySelector("#booking-status");
     status.textContent = "Proposta pronta! Abrindo o WhatsApp para enviar.";
-    window.open(`https://wa.me/554891530512?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    window.open(`https://wa.me/5548996623127?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   });
 }
 
