@@ -1,0 +1,17 @@
+{
+  "name": "Banda Combat",
+  "short_name": "Banda Combat",
+  "description": "Banda de rock da Barra do Aririú, Palhoça/SC.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1eee7",
+  "theme_color": "#11110f",
+  "icons": [
+    {
+      "src": "/images/rei-da-giria.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
