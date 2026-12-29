@@ -16,6 +16,49 @@ siteNav.addEventListener("click", (event) => {
   }
 });
 
+function updateCountdown() {
+  const now = new Date();
+  const showStart = Date.UTC(2026, 11, 31, 23, 0, 0);
+  const showEnd = Date.UTC(2027, 0, 1, 5, 0, 0);
+  const countdownLabel = document.querySelector("#countdown-label");
+  const countdownFoot = document.querySelector("#countdown-foot");
+  const gigDescription = document.querySelector("#gig-description");
+  let target = showStart;
+  let remaining;
+
+  if (now.getTime() >= showEnd) {
+    remaining = 0;
+    countdownLabel.textContent = "SHOW ENCERRADO";
+    countdownFoot.textContent = "ATÉ AS 02:00 · PALHOÇA, SC";
+    gigDescription.textContent = "A Banda Combat mostrou a noite até as 2 horas da madrugada.";
+  } else if (now.getTime() >= showStart) {
+    target = showEnd;
+    remaining = Math.max(0, target - now.getTime());
+    countdownLabel.textContent = "O SHOW ESTÁ ROLANDO";
+    countdownFoot.textContent = "ATÉ AS 02:00 · PALHOÇA, SC";
+    gigDescription.textContent = "A Banda Combat está no palco e o show vai até as 2 horas da madrugada.";
+  } else {
+    remaining = Math.max(0, target - now.getTime());
+    countdownLabel.textContent = "CONTAGEM PARA O SHOW";
+    countdownFoot.textContent = "31 DE DEZEMBRO · PALHOÇA, SC";
+    gigDescription.textContent = "A Banda Combat chega junto na programação de Réveillon do Parque/Aterro da Barra do Aririú.";
+  }
+
+  const totalSeconds = Math.floor(remaining / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  document.querySelector("#days").textContent = String(days).padStart(2, "0");
+  document.querySelector("#hours").textContent = String(hours).padStart(2, "0");
+  document.querySelector("#minutes").textContent = String(minutes).padStart(2, "0");
+  document.querySelector("#seconds").textContent = String(seconds).padStart(2, "0");
+}
+
+updateCountdown();
+window.setInterval(updateCountdown, 1000);
+
 const bookingForm = document.querySelector("#booking-form");
 
 if (bookingForm) {
