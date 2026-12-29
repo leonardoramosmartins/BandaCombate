@@ -18,8 +18,36 @@ siteNav.addEventListener("click", (event) => {
 
 function updateCountdown() {
   const now = new Date();
-  const newYear = new Date(2027, 0, 1);
-  const remaining = Math.max(0, newYear.getTime() - now.getTime());
+  const newYear = Date.UTC(2027, 0, 1, 3, 0, 0);
+  const showEnd = Date.UTC(2027, 0, 1, 5, 0, 0);
+  const countdownLabel = document.querySelector("#countdown-label");
+  const countdownFoot = document.querySelector("#countdown-foot");
+  const gigDescription = document.querySelector("#gig-description");
+  let target = newYear;
+  let phase = "before-midnight";
+
+  if (now.getTime() >= showEnd) {
+    phase = "ended";
+  } else if (now.getTime() >= newYear) {
+    phase = "show-running";
+    target = showEnd;
+  }
+
+  if (phase === "show-running") {
+    countdownLabel.textContent = "O SHOW ESTÁ ROLANDO";
+    countdownFoot.textContent = "ATÉ AS 02:00 · PALHOÇA, SC";
+    gigDescription.textContent = "A Banda Combat está no palco. E o show vai rolar até as 2 horas da madrugada.";
+  } else if (phase === "ended") {
+    countdownLabel.textContent = "SHOW ENCERRADO";
+    countdownFoot.textContent = "ATÉ AS 02:00 · PALHOÇA, SC";
+    gigDescription.textContent = "A Banda Combat mostrou a noite até as 2 horas da madrugada. Obrigado por estar com a gente!";
+  } else {
+    countdownLabel.textContent = "A CONTAGEM JÁ COMEÇOU";
+    countdownFoot.textContent = "ATÉ 2027 · PALHOÇA, SC";
+    gigDescription.textContent = "A Banda Combat chega junto na programação de Réveillon do Parque/Aterro da Barra do Aririú. Bora começar o ano do jeito certo?";
+  }
+
+  const remaining = phase === "ended" ? 0 : Math.max(0, target - now.getTime());
   const totalSeconds = Math.floor(remaining / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
