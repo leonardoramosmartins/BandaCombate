@@ -399,18 +399,51 @@
           </div>
           <p class="gig-date-note">Virada para 2027 · programação local</p>
         </div>
-        <div class="countdown-wrap" aria-label="Contagem regressiva para a virada do ano">
-          <span class="countdown-label" id="countdown-label">A CONTAGEM JÁ COMEÇOU</span>
-          <div class="countdown" aria-live="off">
-            <div><strong id="days">--</strong><span>DIAS</span></div>
-            <b>:</b>
-            <div><strong id="hours">--</strong><span>HORAS</span></div>
-            <b>:</b>
-            <div><strong id="minutes">--</strong><span>MIN</span></div>
-            <b>:</b>
-            <div><strong id="seconds">--</strong><span>SEG</span></div>
+        <div class="booking-wrap">
+          <div class="booking-heading">
+            <span>CONTRATAR A BANDA</span>
+            <h3>Leve o<br>Combate!</h3>
           </div>
-          <span class="countdown-foot" id="countdown-foot">ATÉ 2027 · PALHOÇA, SC</span>
+          <form class="booking-form" id="booking-form">
+            <div class="booking-fields">
+              <label>
+                <span>Nome completo</span>
+                <input type="text" name="nome" autocomplete="name" required>
+              </label>
+              <label>
+                <span>Contato</span>
+                <input type="tel" name="contato" autocomplete="tel" required>
+              </label>
+              <label>
+                <span>E-mail</span>
+                <input type="email" name="email" autocomplete="email" required>
+              </label>
+              <label>
+                <span>Data do evento</span>
+                <input type="date" name="data" required>
+              </label>
+              <div class="booking-time-fields">
+                <label>
+                  <span>Horário de início</span>
+                  <input type="time" name="inicio" required>
+                </label>
+                <label>
+                  <span>Horário de término</span>
+                  <input type="time" name="fim" required>
+                </label>
+              </div>
+              <label>
+                <span>Endereço do evento</span>
+                <input type="text" name="endereco" autocomplete="street-address" required>
+              </label>
+              <label>
+                <span>Descrição do evento</span>
+                <textarea name="descricao" rows="3" placeholder="Conte um pouco sobre o tipo de evento, público e estrutura." required></textarea>
+              </label>
+            </div>
+            <button class="booking-submit" type="submit">Enviar proposta <span aria-hidden="true">↗</span></button>
+            <p class="booking-status" id="booking-status" role="status" aria-live="polite"></p>
+          </form>
         </div>
         <span class="gig-side-note" aria-hidden="true">ROCK NA PRAÇA · 2026/27</span>
       </section>

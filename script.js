@@ -16,52 +16,34 @@ siteNav.addEventListener("click", (event) => {
   }
 });
 
-function updateCountdown() {
-  const now = new Date();
-  const newYear = Date.UTC(2027, 0, 1, 3, 0, 0);
-  const showEnd = Date.UTC(2027, 0, 1, 5, 0, 0);
-  const countdownLabel = document.querySelector("#countdown-label");
-  const countdownFoot = document.querySelector("#countdown-foot");
-  const gigDescription = document.querySelector("#gig-description");
-  let target = newYear;
-  let phase = "before-midnight";
+const bookingForm = document.querySelector("#booking-form");
 
-  if (now.getTime() >= showEnd) {
-    phase = "ended";
-  } else if (now.getTime() >= newYear) {
-    phase = "show-running";
-    target = showEnd;
-  }
+if (bookingForm) {
+  bookingForm.addEventListener("submit", (event) => {
+    event.preventDefault();
 
-  if (phase === "show-running") {
-    countdownLabel.textContent = "O SHOW ESTÁ ROLANDO";
-    countdownFoot.textContent = "ATÉ AS 02:00 · PALHOÇA, SC";
-    gigDescription.textContent = "A Banda Combat está no palco. E o show vai rolar até as 2 horas da madrugada.";
-  } else if (phase === "ended") {
-    countdownLabel.textContent = "SHOW ENCERRADO";
-    countdownFoot.textContent = "ATÉ AS 02:00 · PALHOÇA, SC";
-    gigDescription.textContent = "A Banda Combat mostrou a noite até as 2 horas da madrugada. Obrigado por estar com a gente!";
-  } else {
-    countdownLabel.textContent = "A CONTAGEM JÁ COMEÇOU";
-    countdownFoot.textContent = "ATÉ 2027 · PALHOÇA, SC";
-    gigDescription.textContent = "A Banda Combat chega junto na programação de Réveillon do Parque/Aterro da Barra do Aririú. Bora começar o ano do jeito certo?";
-  }
+    if (!bookingForm.reportValidity()) {
+      return;
+    }
 
-  const remaining = phase === "ended" ? 0 : Math.max(0, target - now.getTime());
-  const totalSeconds = Math.floor(remaining / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+    const data = new FormData(bookingForm);
+    const message = [
+      "Olá! Gostaria de contratar a Banda Combat.",
+      "",
+      `Nome: ${data.get("nome")}`,
+      `Contato: ${data.get("contato")}`,
+      `E-mail: ${data.get("email")}`,
+      `Data do evento: ${data.get("data")}`,
+      `Horário: ${data.get("inicio")} às ${data.get("fim")}`,
+      `Endereço: ${data.get("endereco")}`,
+      `Descrição: ${data.get("descricao")}`
+    ].join("\n");
 
-  document.querySelector("#days").textContent = String(days).padStart(2, "0");
-  document.querySelector("#hours").textContent = String(hours).padStart(2, "0");
-  document.querySelector("#minutes").textContent = String(minutes).padStart(2, "0");
-  document.querySelector("#seconds").textContent = String(seconds).padStart(2, "0");
+    const status = document.querySelector("#booking-status");
+    status.textContent = "Proposta pronta! Abrindo o WhatsApp para enviar.";
+    window.open(`https://wa.me/554891530512?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+  });
 }
-
-updateCountdown();
-window.setInterval(updateCountdown, 1000);
 
 const galleryGrid = document.querySelector("#gallery-grid");
 const galleryLightbox = document.querySelector("#gallery-lightbox");
