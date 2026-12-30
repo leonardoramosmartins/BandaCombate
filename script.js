@@ -59,35 +59,6 @@ function updateCountdown() {
 updateCountdown();
 window.setInterval(updateCountdown, 1000);
 
-const bookingForm = document.querySelector("#booking-form");
-
-if (bookingForm) {
-  bookingForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    if (!bookingForm.reportValidity()) {
-      return;
-    }
-
-    const data = new FormData(bookingForm);
-    const message = [
-      "Olá! Gostaria de contratar a Banda Combat.",
-      "",
-      `Nome: ${data.get("nome")}`,
-      `Contato: ${data.get("contato")}`,
-      `E-mail: ${data.get("email")}`,
-      `Data do evento: ${data.get("data")}`,
-      `Horário: ${data.get("inicio")} às ${data.get("fim")}`,
-      `Endereço: ${data.get("endereco")}`,
-      `Descrição: ${data.get("descricao")}`
-    ].join("\n");
-
-    const status = document.querySelector("#booking-status");
-    status.textContent = "Proposta pronta! Abrindo o WhatsApp para enviar.";
-    window.open(`https://wa.me/554891530512?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-  });
-}
-
 const galleryGrid = document.querySelector("#gallery-grid");
 const galleryLightbox = document.querySelector("#gallery-lightbox");
 const galleryLightboxImage = document.querySelector("#gallery-lightbox-image");
