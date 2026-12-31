@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /comentarios/{comentarioId} {
+      // Leitura pública dos recados
+      allow read: if true;
+
+      // Criação limitada a 1 recado por dispositivo (uid do Firebase Auth Anônimo)
+      allow create: if
+        request.auth != null &&
+        request.auth.uid == comentarioId &&
+        request.resource.data.keys().hasOnly(['nome', 'mensagem', 'criadoEm']) &&
+        request.resource.data.nome is string &&
+        request.resource.data.nome.size() >= 1 &&
+        request.resource.data.nome.size() <= 50 &&
+        request.resource.data.mensagem is string &&
+        request.resource.data.mensagem.size() >= 1 &&
+        request.resource.data.mensagem.size() <= 400 &&
+        request.resource.data.criadoEm == request.time;
+
+      // Bloqueia edição e exclusão públicas para preservar os recados e impedir sobrescrita
+      allow update, delete: if false;
+    }
+  }
+}

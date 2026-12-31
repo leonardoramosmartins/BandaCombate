@@ -189,6 +189,7 @@
         <a href="#formacao">Formação</a>
         <a href="#galeria">Galeria</a>
         <a href="#perguntas">Perguntas</a>
+        <a href="#mural">Mural</a>
         <a class="nav-cta" href="#ao-vivo">Próximo show <span aria-hidden="true">↗</span></a>
       </nav>
     </header>
@@ -446,6 +447,67 @@
         </div>
       </section>
 
+      <section class="mural section-wrap" id="mural">
+        <div class="section-kicker"><span>06 / MURAL DA GALERA</span><i></i></div>
+        <div class="mural-heading">
+          <div>
+            <p class="eyebrow">MEMÓRIAS · SHOWS · RECADOS</p>
+            <h2>Deixa teu<br><span>recado.</span></h2>
+          </div>
+          <p class="mural-description">Passou por algum show, curtiu o som ou tem uma história com a Banda Combat? Deixa tua mensagem no mural sem precisar criar conta.</p>
+        </div>
+
+        <form class="mural-form" id="mural-form" novalidate>
+          <div class="mural-field">
+            <label for="mural-nome">NOME OU APELIDO</label>
+            <input
+              type="text"
+              id="mural-nome"
+              name="nome"
+              maxlength="50"
+              required
+              autocomplete="nickname"
+              placeholder="Como a galera te conhece?"
+            >
+          </div>
+
+          <div class="mural-field">
+            <label for="mural-mensagem">MENSAGEM</label>
+            <textarea
+              id="mural-mensagem"
+              name="mensagem"
+              rows="4"
+              maxlength="400"
+              required
+              placeholder="Manda teu salve, lembrança de show ou recado pra banda..."
+            ></textarea>
+          </div>
+
+          <div class="mural-form-footer">
+            <p class="mural-status" id="mural-status" role="status" aria-live="polite"></p>
+            <button class="button button-primary mural-submit" id="mural-submit" type="submit">
+              Publicar recado <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="mural-board">
+          <div class="mural-board-header">
+            <div class="mural-board-meta">
+              <p class="eyebrow">ÚLTIMOS RECADOS</p>
+              <span class="mural-count" id="mural-count"></span>
+            </div>
+            <div class="mural-controls" aria-label="Navegação do mural">
+              <button class="mural-nav-btn" id="mural-prev" type="button" aria-label="Recados anteriores" disabled>‹</button>
+              <button class="mural-nav-btn" id="mural-next" type="button" aria-label="Próximos recados" disabled>›</button>
+            </div>
+          </div>
+          <div class="mural-list" id="mural-list" aria-live="polite">
+            <p class="mural-feedback">Carregando recados...</p>
+          </div>
+        </div>
+      </section>
+
       <section class="social section-wrap">
         <div class="social-copy">
           <p class="eyebrow">A GENTE SE VÊ POR AÍ</p>
@@ -464,5 +526,402 @@
       <p>Feito de rock, feito da Barra. <span>Palhoça · SC</span></p>
       <a class="back-top" href="#inicio">VOLTAR AO TOPO ↑</a>
     </footer>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously
+      } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        doc,
+        getDoc,
+        setDoc,
+        getDocs,
+        query,
+        orderBy,
+        limit,
+        serverTimestamp
+      } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+      // Substitua os valores abaixo pelas chaves do seu projeto no Firebase Console
+      const firebaseConfig = {
+        apiKey: "AIzaSyBtHdTM4b5saDCWDt0-bYXHibBFUuxAFK8",
+        authDomain: "banda-combat.firebaseapp.com",
+        projectId: "banda-combat",
+        storageBucket: "banda-combat.firebasestorage.app",
+        messagingSenderId: "639019186933",
+        appId: "1:639019186933:web:d1bfbaf9415e8555b5a3bc"
+      };
+
+      const form = document.getElementById("mural-form");
+      const nomeInput = document.getElementById("mural-nome");
+      const mensagemInput = document.getElementById("mural-mensagem");
+      const submitBtn = document.getElementById("mural-submit");
+      const statusEl = document.getElementById("mural-status");
+      const listEl = document.getElementById("mural-list");
+      const countEl = document.getElementById("mural-count");
+      const prevBtn = document.getElementById("mural-prev");
+      const nextBtn = document.getElementById("mural-next");
+
+      const DEFAULT_BTN_TEXT = "Publicar recado ↗";
+      const SENT_STORAGE_KEY = "banda_combat_mural_enviado";
+      let isSubmitting = false;
+      let hasAlreadyPosted = false;
+
+      function updateCarouselControls() {
+        const maxScroll = listEl.scrollWidth - listEl.clientWidth;
+        if (maxScroll <= 4) {
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          return;
+        }
+        prevBtn.disabled = listEl.scrollLeft <= 4;
+        nextBtn.disabled = listEl.scrollLeft >= maxScroll - 4;
+      }
+
+      function scrollCarousel(direction) {
+        const firstCard = listEl.querySelector(".mural-item");
+        const step = firstCard ? firstCard.getBoundingClientRect().width + 18 : listEl.clientWidth * 0.85;
+        listEl.scrollBy({ left: direction * step, behavior: "smooth" });
+      }
+
+      let autoScrollTimer = null;
+      let isCarouselPaused = false;
+
+      function stopAutoScroll() {
+        if (autoScrollTimer) {
+          window.clearInterval(autoScrollTimer);
+          autoScrollTimer = null;
+        }
+      }
+
+      function advanceCarouselAutomatically() {
+        if (isCarouselPaused || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        const maxScroll = listEl.scrollWidth - listEl.clientWidth;
+        if (maxScroll <= 4) return;
+
+        if (listEl.scrollLeft >= maxScroll - 4) {
+          listEl.scrollTo({ left: 0, behavior: "smooth" });
+        } else {
+          scrollCarousel(1);
+        }
+      }
+
+      function startAutoScroll() {
+        stopAutoScroll();
+        autoScrollTimer = window.setInterval(advanceCarouselAutomatically, 4500);
+      }
+
+      function resetAutoScroll() {
+        stopAutoScroll();
+        startAutoScroll();
+      }
+
+      prevBtn.addEventListener("click", () => {
+        scrollCarousel(-1);
+        resetAutoScroll();
+      });
+      nextBtn.addEventListener("click", () => {
+        scrollCarousel(1);
+        resetAutoScroll();
+      });
+      listEl.addEventListener("scroll", updateCarouselControls, { passive: true });
+      listEl.addEventListener("mouseenter", () => { isCarouselPaused = true; });
+      listEl.addEventListener("mouseleave", () => { isCarouselPaused = false; });
+      listEl.addEventListener("focusin", () => { isCarouselPaused = true; });
+      listEl.addEventListener("focusout", (event) => {
+        if (!listEl.contains(event.relatedTarget)) isCarouselPaused = false;
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopAutoScroll();
+        else startAutoScroll();
+      });
+      window.addEventListener("resize", updateCarouselControls);
+      startAutoScroll();
+
+      const isConfigPlaceholder = Object.values(firebaseConfig).some((value) =>
+        typeof value === "string" && (value.startsWith("SUA_") || value.startsWith("SEU_"))
+      );
+
+      const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+
+      function setStatus(message, type = "") {
+        statusEl.textContent = message;
+        statusEl.className = type ? `mural-status is-${type}` : "mural-status";
+      }
+
+      function lockFormAsSent(message = "Você já deixou seu recado no mural. Valeu!") {
+        hasAlreadyPosted = true;
+        nomeInput.disabled = true;
+        mensagemInput.disabled = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Recado enviado ✓";
+        setStatus(message, "success");
+      }
+
+      function markLocalSent() {
+        try {
+          localStorage.setItem(SENT_STORAGE_KEY, "1");
+        } catch (_) {}
+      }
+
+      function isLocalSent() {
+        try {
+          return localStorage.getItem(SENT_STORAGE_KEY) === "1";
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function renderFeedback(message, isError = false) {
+        listEl.textContent = "";
+        const p = document.createElement("p");
+        p.className = isError ? "mural-feedback is-error" : "mural-feedback";
+        p.textContent = message;
+        listEl.appendChild(p);
+        updateCarouselControls();
+      }
+
+      function formatDate(timestamp) {
+        if (!timestamp || typeof timestamp.toDate !== "function") {
+          return "Agora mesmo";
+        }
+        return dateFormatter.format(timestamp.toDate());
+      }
+
+      function createCommentElement(data) {
+        const article = document.createElement("article");
+        article.className = "mural-item";
+
+        const header = document.createElement("header");
+        header.className = "mural-item-header";
+
+        const authorRow = document.createElement("div");
+        authorRow.className = "mural-author-row";
+
+        const avatar = document.createElement("span");
+        avatar.className = "mural-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = (data.nome || "A").trim().charAt(0).toUpperCase();
+
+        const author = document.createElement("h3");
+        author.className = "mural-author";
+        author.textContent = data.nome || "Anônimo";
+
+        const date = document.createElement("time");
+        date.className = "mural-date";
+        date.textContent = formatDate(data.criadoEm);
+
+        const body = document.createElement("p");
+        body.className = "mural-message";
+        body.textContent = data.mensagem || "";
+
+        authorRow.append(avatar, author);
+        header.append(authorRow, date);
+        article.append(header, body);
+        return article;
+      }
+
+      if (isConfigPlaceholder) {
+        const demoComments = [
+          {
+            nome: "Marcos da Barra",
+            mensagem: "Lembro demais do show no Planeta Atlântida em 2001! Rei da Gíria marcou época aqui em Palhoça.",
+            criadoEm: { toDate: () => new Date("2026-12-30T21:15:00-03:00") }
+          },
+          {
+            nome: "Carla Souza",
+            mensagem: "Escutei As Margens da Cidade hoje no Spotify e bateu aquela saudade boa dos bares do Aririú. Sucesso na virada!",
+            criadoEm: { toDate: () => new Date("2026-12-29T18:40:00-03:00") }
+          },
+          {
+            nome: "Dudu Guitar",
+            mensagem: "Som pesado e autoral de verdade. Ansioso pra ver a Banda Combat de volta no palco da Barra!",
+            criadoEm: { toDate: () => new Date("2026-12-28T15:10:00-03:00") }
+          },
+          {
+            nome: "Fernanda L.",
+            mensagem: "Cresci ouvindo Da Nossa Laia com meu irmão. Que massa ver a história da banda registrada nesse site!",
+            criadoEm: { toDate: () => new Date("2026-12-27T11:05:00-03:00") }
+          },
+          {
+            nome: "Rafael Palhoça",
+            mensagem: "Tamo junto na virada! Vai ser histórico no Parque da Barra do Aririú.",
+            criadoEm: { toDate: () => new Date("2026-12-26T20:30:00-03:00") }
+          }
+        ];
+
+        function renderDemoComments() {
+          const fragment = document.createDocumentFragment();
+          demoComments.forEach((item) => {
+            fragment.appendChild(createCommentElement(item));
+          });
+          listEl.textContent = "";
+          listEl.appendChild(fragment);
+          countEl.textContent = `${demoComments.length} RECADOS (DEMO)`;
+          requestAnimationFrame(updateCarouselControls);
+        }
+
+        if (isLocalSent()) {
+          lockFormAsSent("Você já deixou seu recado no mural (modo demo).");
+        }
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (hasAlreadyPosted) return;
+
+          const nome = nomeInput.value.trim();
+          const mensagem = mensagemInput.value.trim();
+
+          if (!nome || !mensagem) {
+            setStatus("Preencha seu nome e sua mensagem antes de enviar.", "error");
+            return;
+          }
+
+          demoComments.unshift({
+            nome,
+            mensagem,
+            criadoEm: { toDate: () => new Date() }
+          });
+
+          form.reset();
+          markLocalSent();
+          lockFormAsSent("Recado adicionado no modo demo! Limite de 1 recado por dispositivo ativo.");
+          renderDemoComments();
+          listEl.scrollTo({ left: 0, behavior: "smooth" });
+        });
+
+        renderDemoComments();
+      } else {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const comentariosRef = collection(db, "comentarios");
+        let currentUid = null;
+
+        if (isLocalSent()) {
+          lockFormAsSent();
+        }
+
+        async function garantirSessaoAnonima() {
+          if (auth.currentUser) {
+            currentUid = auth.currentUser.uid;
+            return currentUid;
+          }
+          const cred = await signInAnonymously(auth);
+          currentUid = cred.user.uid;
+          return currentUid;
+        }
+
+        async function verificarRecadoDoDispositivo() {
+          try {
+            const uid = await garantirSessaoAnonima();
+            const existing = await getDoc(doc(db, "comentarios", uid));
+            if (existing.exists()) {
+              markLocalSent();
+              lockFormAsSent();
+            }
+          } catch (error) {
+            console.error("Erro ao verificar sessão anônima:", error);
+          }
+        }
+
+        async function carregarComentarios() {
+          try {
+            const q = query(
+              comentariosRef,
+              orderBy("criadoEm", "desc"),
+              limit(25)
+            );
+            const snapshot = await getDocs(q);
+
+            if (snapshot.empty) {
+              countEl.textContent = "0 RECADOS";
+              renderFeedback("Ainda não há recados por aqui. Seja o primeiro a deixar um salve pra banda!");
+              return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            snapshot.forEach((docSnap) => {
+              fragment.appendChild(createCommentElement(docSnap.data()));
+            });
+
+            listEl.textContent = "";
+            listEl.appendChild(fragment);
+            listEl.scrollLeft = 0;
+            countEl.textContent = snapshot.size === 1
+              ? "1 RECADO"
+              : `${snapshot.size} RECADOS`;
+            requestAnimationFrame(updateCarouselControls);
+          } catch (error) {
+            console.error("Erro ao carregar comentários:", error);
+            countEl.textContent = "";
+            renderFeedback("Não foi possível carregar os recados no momento. Tente atualizar a página.", true);
+          }
+        }
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (isSubmitting || hasAlreadyPosted) return;
+
+          const nome = nomeInput.value.trim();
+          const mensagem = mensagemInput.value.trim();
+
+          if (!nome || !mensagem) {
+            setStatus("Preencha seu nome e sua mensagem antes de enviar.", "error");
+            return;
+          }
+
+          if (nome.length > 50 || mensagem.length > 400) {
+            setStatus("Verifique o limite de caracteres (50 para nome e 400 para mensagem).", "error");
+            return;
+          }
+
+          isSubmitting = true;
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Enviando...";
+          setStatus("");
+
+          try {
+            const uid = await garantirSessaoAnonima();
+            await setDoc(doc(db, "comentarios", uid), {
+              nome,
+              mensagem,
+              criadoEm: serverTimestamp()
+            });
+
+            form.reset();
+            markLocalSent();
+            lockFormAsSent("Recado publicado no mural! Valeu por chegar junto.");
+            await carregarComentarios();
+          } catch (error) {
+            console.error("Erro ao enviar comentário:", error);
+            if (error && error.code === "permission-denied") {
+              markLocalSent();
+              lockFormAsSent("Este dispositivo já publicou um recado no mural.");
+            } else {
+              setStatus("Erro de rede ao publicar. Tente novamente em instantes.", "error");
+              submitBtn.disabled = false;
+              submitBtn.textContent = DEFAULT_BTN_TEXT;
+            }
+          } finally {
+            isSubmitting = false;
+          }
+        });
+
+        verificarRecadoDoDispositivo();
+        carregarComentarios();
+      }
+    </script>
   </body>
 </html>
