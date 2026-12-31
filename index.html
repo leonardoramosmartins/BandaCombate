@@ -531,8 +531,7 @@
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
       import {
         getAuth,
-        signInAnonymously,
-        deleteUser
+        signInAnonymously
       } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
       import {
         getFirestore,
@@ -866,19 +865,18 @@
 
           try {
             await deleteDoc(doc(db, "comentarios", commentId));
-            await deleteUser(auth.currentUser);
-            clearLocalSent();
-
-            const cred = await signInAnonymously(auth);
-            currentUid = cred.user.uid;
-            unlockForm();
-            await carregarComentarios();
           } catch (error) {
             console.error("Erro ao apagar comentário:", error);
             deleteButton.disabled = false;
             deleteButton.textContent = "Apagar meu recado";
             setStatus("Não foi possível apagar o recado agora. Tente novamente.", "error");
+            return;
           }
+
+          clearLocalSent();
+          currentUid = auth.currentUser.uid;
+          unlockForm();
+          await carregarComentarios();
         }
 
         async function verificarRecadoDoDispositivo() {
