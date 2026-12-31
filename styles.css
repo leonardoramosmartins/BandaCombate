@@ -1643,6 +1643,34 @@ button {
   word-break: break-word;
 }
 
+.mural-item-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #d2cdbf;
+}
+
+.mural-delete {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a33a20;
+  font: 700 10px/1.2 var(--body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mural-delete:hover:not(:disabled) {
+  color: var(--orange);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mural-delete:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
 .mural-feedback {
   flex: 1 0 100%;
   margin: 0;

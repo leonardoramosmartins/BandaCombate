@@ -19,8 +19,11 @@ service cloud.firestore {
         request.resource.data.mensagem.size() <= 400 &&
         request.resource.data.criadoEm == request.time;
 
-      // Bloqueia edição e exclusão públicas para preservar os recados e impedir sobrescrita
-      allow update, delete: if false;
+      // O usuário anônimo pode apagar somente o próprio recado
+      allow delete: if request.auth != null && request.auth.uid == comentarioId;
+
+      // Impede a edição pública dos recados
+      allow update: if false;
     }
   }
 }

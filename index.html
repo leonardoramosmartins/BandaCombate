@@ -531,7 +531,8 @@
       import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
       import {
         getAuth,
-        signInAnonymously
+        signInAnonymously,
+        deleteUser
       } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
       import {
         getFirestore,
@@ -539,6 +540,7 @@
         doc,
         getDoc,
         setDoc,
+        deleteDoc,
         getDocs,
         query,
         orderBy,
@@ -669,9 +671,25 @@
         setStatus(message, "success");
       }
 
+      function unlockForm() {
+        hasAlreadyPosted = false;
+        nomeInput.disabled = false;
+        mensagemInput.disabled = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = DEFAULT_BTN_TEXT;
+        form.reset();
+        setStatus("Seu recado foi apagado. Agora você pode publicar novamente.", "success");
+      }
+
       function markLocalSent() {
         try {
           localStorage.setItem(SENT_STORAGE_KEY, "1");
+        } catch (_) {}
+      }
+
+      function clearLocalSent() {
+        try {
+          localStorage.removeItem(SENT_STORAGE_KEY);
         } catch (_) {}
       }
 
@@ -699,7 +717,7 @@
         return dateFormatter.format(timestamp.toDate());
       }
 
-      function createCommentElement(data) {
+      function createCommentElement(data, commentId = null, onDelete = null) {
         const article = document.createElement("article");
         article.className = "mural-item";
 
@@ -729,6 +747,22 @@
         authorRow.append(avatar, author);
         header.append(authorRow, date);
         article.append(header, body);
+
+        if (commentId && onDelete) {
+          const footer = document.createElement("footer");
+          footer.className = "mural-item-footer";
+
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "mural-delete";
+          deleteButton.textContent = "Apagar meu recado";
+          deleteButton.setAttribute("aria-label", "Apagar meu recado");
+          deleteButton.addEventListener("click", () => onDelete(commentId, deleteButton));
+
+          footer.appendChild(deleteButton);
+          article.appendChild(footer);
+        }
+
         return article;
       }
 
@@ -823,6 +857,30 @@
           return currentUid;
         }
 
+        async function apagarMeuRecado(commentId, deleteButton) {
+          if (!auth.currentUser || auth.currentUser.uid !== commentId) return;
+          if (!window.confirm("Apagar seu recado e liberar o formulário para publicar novamente?")) return;
+
+          deleteButton.disabled = true;
+          deleteButton.textContent = "Apagando...";
+
+          try {
+            await deleteDoc(doc(db, "comentarios", commentId));
+            await deleteUser(auth.currentUser);
+            clearLocalSent();
+
+            const cred = await signInAnonymously(auth);
+            currentUid = cred.user.uid;
+            unlockForm();
+            await carregarComentarios();
+          } catch (error) {
+            console.error("Erro ao apagar comentário:", error);
+            deleteButton.disabled = false;
+            deleteButton.textContent = "Apagar meu recado";
+            setStatus("Não foi possível apagar o recado agora. Tente novamente.", "error");
+          }
+        }
+
         async function verificarRecadoDoDispositivo() {
           try {
             const uid = await garantirSessaoAnonima();
@@ -838,6 +896,7 @@
 
         async function carregarComentarios() {
           try {
+            await garantirSessaoAnonima();
             const q = query(
               comentariosRef,
               orderBy("criadoEm", "desc"),
@@ -853,7 +912,13 @@
 
             const fragment = document.createDocumentFragment();
             snapshot.forEach((docSnap) => {
-              fragment.appendChild(createCommentElement(docSnap.data()));
+              const commentId = docSnap.id;
+              const canDelete = currentUid === commentId;
+              fragment.appendChild(createCommentElement(
+                docSnap.data(),
+                canDelete ? commentId : null,
+                canDelete ? apagarMeuRecado : null
+              ));
             });
 
             listEl.textContent = "";
