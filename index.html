@@ -864,12 +864,17 @@
           deleteButton.textContent = "Apagando...";
 
           try {
+            await garantirSessaoAnonima();
+            if (auth.currentUser.uid !== commentId) {
+              throw new Error("auth/uid-incompativel");
+            }
             await deleteDoc(doc(db, "comentarios", commentId));
           } catch (error) {
             console.error("Erro ao apagar comentário:", error);
             deleteButton.disabled = false;
             deleteButton.textContent = "Apagar meu recado";
-            setStatus("Não foi possível apagar o recado agora. Tente novamente.", "error");
+            const codigo = error && error.code ? ` (${error.code})` : "";
+            setStatus(`Não foi possível apagar o recado agora${codigo}. Tente novamente.`, "error");
             return;
           }
 
