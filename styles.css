@@ -21,6 +21,9 @@ html {
 
 body {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
@@ -30,6 +33,11 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+img,
+video {
+  max-width: 100%;
 }
 
 button {
@@ -51,6 +59,9 @@ button {
   background: var(--ink);
   color: #f5f2ea;
   position: relative;
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
   z-index: 10;
 }
 
@@ -1789,6 +1800,31 @@ button {
     min-height: 690px;
   }
 
+  .section-wrap {
+    padding-left: 6%;
+    padding-right: 6%;
+  }
+
+  .hero-description {
+    max-width: 310px;
+  }
+
+  .button {
+    min-height: 52px;
+  }
+
+  .track-list {
+    gap: 0 8px;
+  }
+
+  .track-list li {
+    min-height: 48px;
+  }
+
+  .faq-list summary {
+    padding-right: 34px;
+  }
+
   .hero-actions {
     align-items: flex-start;
     flex-direction: column;
@@ -1819,6 +1855,64 @@ button {
   .countdown > b {
     padding-bottom: 9px;
     font-size: 22px;
+  }
+}
+
+@media (max-width: 350px) {
+  .hero h1 {
+    font-size: 76px;
+  }
+
+  .hero-description {
+    font-size: 12px;
+  }
+
+  .intro h2,
+  .lineup h2,
+  .gallery-heading h2,
+  .gig-section h2,
+  .social h2 {
+    font-size: 68px;
+  }
+
+  .sound-section h2 {
+    font-size: 70px;
+  }
+
+  .timeline-item {
+    grid-template-columns: 68px 1fr;
+  }
+
+  .track-list {
+    grid-template-columns: 1fr;
+  }
+
+  .track-list li {
+    min-height: 44px;
+  }
+
+  .gig-details {
+    flex-direction: column;
+  }
+
+  .countdown strong {
+    font-size: 30px;
+  }
+
+  .countdown > b {
+    font-size: 18px;
+  }
+
+  .member {
+    grid-template-columns: 68px 1fr 24px;
+  }
+
+  .member h3 {
+    font-size: 21px;
+  }
+
+  .faq-list summary {
+    font-size: 21px;
   }
 }
 

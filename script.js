@@ -72,6 +72,10 @@ function galleryMediaUrl(fileName) {
   return `images/${encodeURIComponent(fileName)}`;
 }
 
+function galleryThumbnailUrl(fileName) {
+  return `images/thumbnails/${encodeURIComponent(fileName.replace(/\.jpeg$/i, ".webp"))}`;
+}
+
 const galleryImages = Array.from(
   { length: 93 },
   (_, index) => `gallery-${String(index + 1).padStart(3, "0")}.jpeg`
@@ -93,9 +97,12 @@ galleryImages.forEach((fileName, index) => {
   button.setAttribute("aria-label", `Ampliar foto ${index + 1} da Banda Combate`);
 
   const image = document.createElement("img");
-  image.src = galleryMediaUrl(fileName);
+  image.src = galleryThumbnailUrl(fileName);
   image.alt = `Banda Combate — registro ${index + 1}`;
   image.loading = "lazy";
+  image.decoding = "async";
+  image.width = 600;
+  image.height = 450;
   image.addEventListener("error", () => button.remove());
   button.appendChild(image);
 
@@ -114,12 +121,29 @@ galleryImages.forEach((fileName, index) => {
   videoWrap.className = "gallery-item gallery-video";
 
   const video = document.createElement("video");
-  video.src = galleryMediaUrl(fileName);
+  video.dataset.src = galleryMediaUrl(fileName);
   video.controls = true;
-  video.preload = "metadata";
+  video.preload = "none";
+  video.playsInline = true;
+  video.muted = true;
   video.setAttribute("aria-label", "Vídeo da Banda Combate");
   videoWrap.appendChild(video);
   galleryGrid.appendChild(videoWrap);
+
+  if ("IntersectionObserver" in window) {
+    const videoObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          video.src = video.dataset.src;
+          video.load();
+          observer.unobserve(video);
+        }
+      });
+    }, { rootMargin: "300px" });
+    videoObserver.observe(video);
+  } else {
+    video.src = video.dataset.src;
+  }
 });
 
 galleryLightboxClose.addEventListener("click", () => galleryLightbox.close());
