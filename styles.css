@@ -906,7 +906,7 @@ button {
   letter-spacing: .04em;
 }
 
-/* Live event and countdown */
+/* Live event and schedule */
 .gallery-section {
   padding-top: 115px;
   padding-bottom: 125px;
@@ -1121,7 +1121,7 @@ button {
 }
 
 .gig-section::before {
-  content: "2027";
+  content: "SEM DATA";
   position: absolute;
   z-index: 0;
   right: -15px;
@@ -1141,7 +1141,7 @@ button {
   pointer-events: none;
 }
 
-.gig-content, .countdown-wrap {
+.gig-content, .countdown-wrap, .no-gigs-wrap {
   position: relative;
   z-index: 1;
 }
@@ -1258,6 +1258,52 @@ button {
   font: 500 29px var(--display);
   padding-bottom: 12px;
   opacity: .55;
+}
+
+.no-gigs-wrap {
+  max-width: 510px;
+  width: 100%;
+  justify-self: end;
+  min-height: 220px;
+  border-top: 1px solid rgba(23,23,20,.28);
+  border-bottom: 1px solid rgba(23,23,20,.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 28px 0;
+}
+
+.no-gigs-label {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  opacity: .65;
+}
+
+.no-gigs-wrap > strong {
+  font: 800 clamp(58px, 8vw, 92px)/.9 var(--display);
+  letter-spacing: -.04em;
+  margin: 18px 0 22px;
+}
+
+.no-gigs-link {
+  display: inline-flex;
+  gap: 18px;
+  align-items: center;
+  border: 1px solid rgba(23,23,20,.45);
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transition: background .2s, transform .2s;
+}
+
+.no-gigs-link:hover {
+  background: var(--paper);
+  transform: translateY(-2px);
 }
 
 .gig-side-note {
@@ -2093,6 +2139,12 @@ button {
 
   .countdown-wrap {
     padding-top: 25px;
+  }
+
+  .no-gigs-wrap {
+    max-width: none;
+    justify-self: stretch;
+    min-height: 180px;
   }
 
   .countdown strong {
